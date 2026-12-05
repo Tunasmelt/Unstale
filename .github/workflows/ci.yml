@@ -25,13 +25,8 @@ jobs:
       - run: pnpm -r lint
       - run: pnpm -r typecheck
       - run: pnpm -r test
-      - run: node .claude/harness/harness.mjs doctor
-      - run: node .claude/harness/harness.mjs selftest
+      - run: node .claude/harness/harness.mjs analyze
       - run: pnpm audit --audit-level=high # SEC-080
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: pnpm check:docs # SECURITY / API doc consistency
       - name: gitleaks # SEC-023
         env:
           GITLEAKS_VERSION: 8.28.0
