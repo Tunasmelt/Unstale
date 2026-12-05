@@ -1,68 +1,56 @@
 # Unstale
 
-**Docs that stay true.** Unstale flags the lines in your docs that your code changes made false, and offers one-click fixes. It runs on every PR and, optionally, while you code.
+**Agent docs that stay true.** Unstale finds stale claims in the docs your coding agent reads (`AGENTS.md`, `CLAUDE.md`, `README.md` and the files they link to) before the agent acts on them.
 
-> **Status: pre-alpha.** The engine is being built (phase P1). There is no GitHub App, dashboard or npm release yet. Progress: [docs/HANDOFF.md](docs/HANDOFF.md).
+> **Status: pre-alpha.** Only claim extraction exists. There is no CLI release, site or GitHub App yet. Plan: [docs/PHASES.md](docs/PHASES.md).
 
 ## Why
 
-Coding agents change code faster than anyone updates the docs. A stale `AGENTS.md`, `CLAUDE.md`, `ARCHITECTURE.md` or README sends the next agent run confidently down the wrong path. Catching that only at PR time is late, because the agent has already worked from the false doc for the whole session.
+Coding agents change code faster than anyone updates the docs. A doc that names a moved file, a deleted script or the wrong package manager sends the next agent run down the wrong path.
 
 ## How it works
 
-Unstale reads any markdown file and pulls out checkable claims: inline code spans, relative links and anchors, `@imports`, and commands in shell code blocks. Plain prose is never parsed for claims. It then checks each claim against the repo at that commit.
+1. Unstale finds the entry docs an agent loads by name, plus every markdown file they reach through links and imports.
+2. It pulls claims out of inline code, links and code blocks. Prose is never parsed.
+3. It checks each claim against the repo. A claim the repo no longer supports is a finding.
 
-| Claim type | Example of drift it catches |
+| Claim group | Claim types |
 |---|---|
-| path | doc names `src/auth.ts`, the file was moved |
-| command | doc says `pnpm test:e2e`, the script no longer exists |
-| package manager | doc says `npm install`, the repo uses pnpm |
-| version / tool | doc says Node 18, `engines` now says ≥ 20 |
-| identifier | doc names a function that was renamed |
-| route | doc lists an endpoint the server no longer serves |
-| count | "three services" when there are now four |
-| link | relative link or anchor that no longer resolves |
+| existence | path, link, command, dependency, env var, CLI flag, config key, qualified symbol, agent wiring, CI backing, default branch |
+| value | package manager, tool version, code-block import, replaced tool |
+| consistency | twin mismatch, nested conflict |
+| coverage | gap |
 
-Every finding is labelled:
+## What makes it different
 
-- **Verified**: a deterministic check proved it. Only these can fail a check, and only if you turn that on.
-- **Judgement**: an LLM flagged meaning-level drift, using your own API key. Judgement findings never block.
+- **Measured trust.** Each claim type's precision is measured on a fixed benchmark of public repos and published. A finding is *proven* (precision 95% or more) or *likely* (80 to 95%). Unmeasured claim types are off.
+- **Safe fixes.** `unstale fix` shows each change as one line before and after, and writes only what you approve.
+- **No LLM, no repo code.** Every check is deterministic. Unstale never installs, builds or runs anything from the repo.
 
-## Surfaces (v1, planned)
+## Surfaces (planned)
 
-| Surface | What it does |
-|---|---|
-| **GitHub App** (primary) | A check run on every PR, with annotations on the exact doc lines and review suggestion blocks you commit in one click. The App never writes to your repo. |
-| **Dashboard** | Your installations, recent runs and findings, and the field for your LLM key. |
-| **CLI + MCP** (optional) | npm package `unstale`: `check` scans once, `watch` re-checks on save, `fix` applies approved hunks, `mcp` lets coding agents query findings. Works offline with no account and uploads nothing unless you log in. |
-
-Configuration lives in `.unstale.yml` and is shared by the App and the CLI.
-
-## Privacy and security
-
-- The GitHub App asks only for `contents:read`, `pull_requests:write`, `checks:write` and `metadata:read`.
-- Repo code is never executed: no installs, builds, scripts or git hooks.
-- Clones are deleted when each job ends. Only finding records are stored, and they are deleted after 90 days.
-- LLM keys are sealed, never logged and never sent back to the browser.
-- The CLI never calls an LLM. Relay to the dashboard is opt-in and sends finding records, never code.
-
-Threat model and guardrails: [docs/SECURITY.md](docs/SECURITY.md).
+| Surface | What it does | Phase |
+|---|---|---|
+| CLI | `unstale check` and `unstale fix` on your working tree. Offline, no account | 1, 2 |
+| URL check | Check a public GitHub repo in the browser | 4 |
+| Folder check | Check a local folder in the browser; nothing is uploaded | 4 |
+| PR check | A GitHub App that reports the stale claims a PR caused | 5 |
+| Dashboard | PR check reports for the repos you can access | 5 |
 
 ## Repository layout
 
 | Path | Component |
 |---|---|
-| `packages/engine` | Claim extraction and verification, pure TypeScript |
-| `apps/worker` | Clones a PR and runs the engine (Hono, Docker, on Render) |
-| `apps/web` | Landing page and dashboard (Next.js on Vercel, Clerk sign-in) |
-| `apps/cli` | The `unstale` CLI and MCP server |
-| `convex` | Backend: webhooks, job queue, findings, retention |
-| `docs` | Product, architecture, security, API and phase plans |
-| `scripts` | Doc consistency checkers |
+| `packages/engine` | Discovery, claim extraction and checks; pure TypeScript for Node and the browser |
+| `apps/cli` | The `unstale` CLI |
+| `apps/web` | Landing, docs, URL check, folder check, dashboard |
+| `apps/server` | API, webhooks and PR check jobs |
+| `docs` | Spec, features, architecture, decisions, phases |
+| `docs/archive/v1` | The earlier design, kept for reference |
 
 ## Development
 
-Requires Node ≥ 20, pnpm 10 and Python 3 (for the doc checks).
+Requires Node 20 or later and pnpm 10.
 
 ```bash
 pnpm install
@@ -77,23 +65,20 @@ pnpm -r test
 ```
 
 ```bash
-pnpm check:docs
+node .claude/harness/harness.mjs analyze
 ```
-
-Contribution rules, including what agents may never do: [CLAUDE.md](CLAUDE.md) (Codex: [AGENTS.md](AGENTS.md)).
 
 ## Docs
 
 | Doc | Contents |
 |---|---|
-| [PRODUCT](docs/PRODUCT.md) | Problem, scope, requirements (REQ-) |
-| [ARCHITECTURE](docs/ARCHITECTURE.md) | Components (COMP-), flows, data model |
-| [SECURITY](docs/SECURITY.md) | Threats (THR-), guardrails (SEC-), gate checklists |
-| [API](docs/API.md) | Endpoints (API-), external APIs (EXT-) |
-| [DECISIONS](docs/DECISIONS.md) | Architecture decision records (ADR-) |
-| [PHASES](docs/PHASES.md) | Build phases P0–P6 and their gates |
-| [SETUP](docs/SETUP.md) | Owner runbook: npm, GitHub App, Render |
-| [CHANGELOG](docs/CHANGELOG.md) | What changed, by date |
+| [SPEC](docs/SPEC.md) | Intent, stack, terminology, features, non-goals |
+| [features](docs/features/FEAT-001.md) | One file per feature: requirements, acceptance, edge cases |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | Components and allowed imports |
+| [DECISIONS](docs/DECISIONS.md) | Decision records |
+| [PHASES](docs/PHASES.md) | Features by phase |
+
+Rules for agents working in this repo: [CLAUDE.md](CLAUDE.md).
 
 ## License
 

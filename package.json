@@ -9,8 +9,7 @@
   "scripts": {
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test",
-    "check:docs": "python scripts/check_security_doc.py --security docs/SECURITY.md --architecture docs/ARCHITECTURE.md --phases docs/PHASES.md && python scripts/check_api_doc.py --doc docs/API.md --security docs/SECURITY.md --architecture docs/ARCHITECTURE.md --repo . --stale-days 30"
+    "test": "pnpm -r test"
   },
   "type": "module",
   "devDependencies": {

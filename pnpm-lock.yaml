@@ -29,11 +29,9 @@ importers:
 
   apps/cli: {}
 
+  apps/server: {}
+
   apps/web: {}
-
-  apps/worker: {}
-
-  convex: {}
 
   packages/engine:
     dependencies:
