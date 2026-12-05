@@ -9,6 +9,10 @@ last_verified_commit: none
 
 ## [Unreleased]
 
+### 2026-12-05 — Audit fix, EXT re-verification
+- `pnpm.overrides`: `cross-spawn` ≥ 7.0.0 < 7.1.1 → ^7.1.2 (GHSA-w3gc-668g-rf8f and two related advisories via `eslint`); `pnpm audit --audit-level=high` exits 0.
+- API.md: EXT-01–10 re-verified against live docs; new gotchas for GitHub token format, Workpool 0.5.1, MCP 2026-07-28, npm trusted publishing minimum versions.
+
 ### 2026-11-01 — Project README
 - `README.md` added: pitch, pre-alpha status, claim types, Verified vs Judgement, planned surfaces, privacy summary, layout, dev commands, doc index. MIT `LICENSE` added (copyright Harris Shamsi, 2026).
 

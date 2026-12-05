@@ -1,14 +1,14 @@
 ---
 doc: HANDOFF
 last_verified_commit: none
-updated: 2026-10-29
+updated: 2026-12-05
 ---
 # HANDOFF
 
 ## Now
 - P0 / GATE-0 open: CI green at `91c2532`; publishing/account evidence incomplete.
 - P1 M1.1 extraction implemented; GATE-1 open. Brief: `docs/briefs/2026-10-28-engine-extraction.md` (approved-B).
-- Branch: `fix/harness-progress`; work committed 2026-10-29, not pushed or merged; `.harness/hits.jsonl` log left uncommitted.
+- PR 1 merged to `main` at `130b0e3` (2026-11-01), CI green. Branch `fix/ci-audit-ext` (2026-12-05, not pushed): `cross-spawn` override clears the high/critical audit findings; EXT-01–10 re-verified against live docs.
 
 ## State
 | Item | Grade | Evidence |
@@ -28,7 +28,7 @@ updated: 2026-10-29
 ## Blockers / open questions
 - No blocker for offline engine work. Hard per-file execution deadline remains a GATE-1 security gap.
 - PRODUCT OQ-1 (org access), OQ-2 (model IDs), OQ-3 (worker spend), OQ-4 (device grant) remain open.
-- EXT-01–04/06 reach 30 days on 2026-11-14; EXT-05 on 2026-11-17; EXT-07–09 on 2026-11-16.
+- EXT-01–10 re-verified 2026-12-05; next due 2027-01-04. EXT-07: default protocol revision of MCP SDK 1.32.x not confirmed from live docs (M6.3).
 - Known erratum: ADR-012 says THR-015…020; actual THR-015…022 (ADR append-only, left as is).
 - Decided: retention ADR-017; worker on Render ADR-018. Last gate passed: none.
 
@@ -36,10 +36,10 @@ updated: 2026-10-29
 - none
 
 <!-- auto:start (hook-written from git + transcript; do not edit) -->
-## Auto · 2026-11-01 15:41
-- Branch: `fix/harness-progress`
-- Commits this session: 9751a07 Add MIT LICENSE · c0ecb82 Add project README
-- Uncommitted: none
-- Last test: `pnpm -r lint >/dev/null 2>&1 && pnpm -r typecheck >/dev/null 2>&1 && pnpm -r test >/dev/null 2>&1 &&` → ok (exit 0)
-- Failed commands this session: 3
+## Auto · 2026-12-05 18:08
+- Branch: `fix/ci-audit-ext`
+- Commits this session: 130b0e3 Merge pull request #1 from Tunasmelt/fix/harness-progress
+- Uncommitted: docs/API.md, docs/CHANGELOG.md, package.json, pnpm-lock.yaml
+- Last test: `cd "C:/Users/user/Desktop/Projects/Unstale" && pnpm -r test 2>&1 | grep -E 'Tests |Failed|ERR' ; ech` → ok (exit 0)
+- Failed commands this session: 1
 <!-- auto:end -->
