@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "COMP-07 engine, pure TypeScript",
+  "description": "COMP-01 engine, pure TypeScript for Node and the browser",
   "scripts": {
     "lint": "eslint src",
     "typecheck": "tsc -p tsconfig.json",

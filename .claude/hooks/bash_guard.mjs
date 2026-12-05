@@ -1,95 +1,70 @@
-#!/usr/bin/env node
-// PreToolUse + PostToolUse: Bash
-// Pre:  deny dangerous patterns, ASK the user on hard stops, snapshot the working tree.
-// Post: diff the working tree against the snapshot and run the SAME checks as the edit hooks on
-//       every file Bash touched. Closes the "sed -i / cat > / python -c bypasses Write/Edit hooks" gap
-//       by checking the outcome, not by guessing from the command text.
-import { join } from "node:path";
-import { existsSync, unlinkSync } from "node:fs";
-import {
-  readInput, preDecision, postBlock, config, hit, stateDir, readJson, writeJson, isRepo, statusPaths, mtime,
-  git, matchList, branchViolation, ratchetViolations, findSecrets, readText, headContent,
-} from "./lib.mjs";
+// PreToolUse + PostToolUse Bash.
+// Pre: hard stops -> ask; pipe-to-shell and commands naming frozen/guarded paths -> deny (best effort); snapshot guarded files.
+// Post: detect changes to frozen or guarded files -> feature "invalid" + block (detection, not prevention).
+import fs from 'node:fs';
+import path from 'node:path';
+import { readInput, root, loadConfig, loadState, saveState, H, frozenIndex, sha256File, deny, ask, block, allow, logHit, isWorker, writeJSON, readJSON } from './lib.mjs';
 
 const input = readInput();
+const r = root(input);
+const cfg = loadConfig(r);
+const cmd = (input.tool_input || {}).command || '';
 const event = input.hook_event_name;
-const cmd = (input.tool_input || {}).command || "";
-const cfg = config();
-const snapFile = join(stateDir("tmp"), `bash-${input.tool_use_id || input.session_id || "x"}.json`);
+const worker = isWorker(input);
+const harnessCli = /\.claude\/harness\/harness\.mjs/.test(cmd);
 
-if (event === "PreToolUse") {
-  for (const d of cfg.denyCommands || []) {
-    if (new RegExp(d.pattern, "i").test(cmd)) {
-      hit(d.id, { cmd: cmd.slice(0, 200) });
-      preDecision("deny", `[harness ${d.id}] ${d.reason}`);
+function guardedFiles() {
+  const files = [];
+  const walk = d => { try { for (const e of fs.readdirSync(path.join(r, d), { withFileTypes: true })) { const p = `${d}/${e.name}`; e.isDirectory() ? walk(p) : files.push(p); } } catch {} };
+  walk('.claude');
+  for (const p of ['.harness/state.json', '.harness/status.json']) files.push(p);
+  return files;
+}
+const snapFile = H(r, 'tmp', `bash-${input.tool_use_id || 'last'}.json`);
+
+if (event === 'PreToolUse') {
+  for (const [name, re] of Object.entries(cfg.hard_stops || {})) if (new RegExp(re).test(cmd)) { logHit(r, 'R-hardstop', name); ask(`[harness R-hardstop] "${name}" needs your approval.`); }
+  if (/(curl|wget)[^|]*\|\s*(ba|z)?sh\b/.test(cmd)) { logHit(r, 'R-pipe-sh'); deny('[harness R-pipe-sh] piping a download into a shell is blocked. Download, read, then run.'); }
+  const state = loadState(r);
+  if (worker && harnessCli && !/\sstatus\b|\sanalyze\b/.test(cmd)) { logHit(r, 'R-worker-cli'); deny('[harness R-worker-cli] workers cannot change harness state. Return status "needs-red-reopen" or "blocked" instead.'); }
+  if (!harnessCli) {
+    const writes = /(sed\s+(-\w*\s+)*-\w*i|perl\s+-\w*i|\btee\b|(^|[^0-9&])>{1,2}\s*[^&\s]|\bmv\b|\bcp\b|\brm\b|\bchmod\b|\btruncate\b|python3?\s+-c|node\s+-e)/.test(cmd);
+    const named = writes && Object.keys(frozenIndex(r, state)).find(p => cmd.includes(p) || cmd.includes(path.basename(p)));
+    if (named) { logHit(r, 'R-frozen-bash', named); deny(`[harness R-frozen] command writes frozen file ${named}. Frozen tests cannot change during green.`); }
+    if (writes && /\.harness\/(state|status)\.json|\.harness\/baselines|\.claude\/(hooks|settings|harness)/.test(cmd)) {
+      logHit(r, 'R-guarded-bash'); deny('[harness R-guarded] command writes a guarded harness path.');
     }
   }
-
-  if (isRepo()) {
-    const paths = statusPaths();
-    writeJson(snapFile, { head: git(["rev-parse", "HEAD"]), files: Object.fromEntries(paths.map((p) => [p, mtime(p)])) });
-  }
-
-  for (const h of cfg.hardStops || []) {
-    if (new RegExp(h.pattern, "i").test(cmd)) {
-      hit(h.id, { cmd: cmd.slice(0, 200) });
-      preDecision("ask", `[harness ${h.id}] HARD STOP: ${h.reason} Needs the user's explicit go.`);
-    }
-  }
-  // An omitted refspec uses Git's configured default, which can target a protected branch.
-  // Ask on protected branches even when the command does not spell out "main".
-  const bp = cfg.branchPolicy || {};
-  const current = git(["branch", "--show-current"]);
-  if ((bp.protected || []).includes(current) && /\bgit\s+push\b/i.test(cmd)) {
-    hit("HS-push-main", { branch: current });
-    preDecision("ask", `[harness HS-push-main] Pushing from protected branch '${current}' needs the user's explicit go.`);
-  }
-  process.exit(0);
+  const snap = {}; for (const p of guardedFiles()) snap[p] = sha256File(path.join(r, p));
+  writeJSON(snapFile, snap);
+  allow();
 }
 
-if (event === "PostToolUse") {
-  if (!isRepo() || !existsSync(snapFile)) process.exit(0);
-  const snap = readJson(snapFile, { files: {} });
-  try { unlinkSync(snapFile); } catch {}
-
-  const changed = new Set();
-  for (const p of statusPaths()) {
-    if (!(p in snap.files) || snap.files[p] !== mtime(p)) changed.add(p);
-  }
-  const head = git(["rev-parse", "HEAD"]);
-  if (snap.head && head && snap.head !== head) {
-    // Bash committed something: inspect what the commits touched too.
-    (git(["diff", "--name-only", snap.head, head]) || "").split("\n").filter(Boolean).forEach((p) => changed.add(p));
-  }
-
+if (event === 'PostToolUse') {
+  const state = loadState(r);
   const problems = [];
-  for (const r of changed) {
-    if (r.startsWith(".harness/")) continue;
-    if (matchList(r, cfg.readOnlyGlobs || [])) {
-      hit("R-readonly", { path: r, via: "bash" });
-      problems.push(`[harness R-readonly] Bash modified read-only ${r}. Revert: git restore -- '${r}' (or recreate as a new file).`);
-    }
-    const bv = branchViolation(r);
-    if (bv && bv.mode === "deny") {
-      hit("R-branch", { path: r, via: "bash" });
-      problems.push(`[harness R-branch] Bash changed code on '${bv.branch}': ${r}. Move the change to a branch (git stash; git switch -c feat/x; git stash pop).`);
-    }
-    const now = readText(r);
-    if (now != null) {
-      const before = new Set(findSecrets(headContent(r) || "", r));
-      const added = findSecrets(now, r).filter((s) => !before.has(s));
-      if (added.length) {
-        hit("R-secrets", { path: r, ids: added, via: "bash" });
-        problems.push(`[harness R-secrets] Bash wrote a likely secret into ${r} (${added.join(", ")}). Remove it; use an env var.`);
-      }
-      for (const v of ratchetViolations(r)) {
-        hit(v.id, { path: r, added: v.added, via: "bash" });
-        problems.push(`[harness ${v.id}] ${r}: +${v.added}. ${v.message}`);
-      }
+  // Frozen files: compare with baseline hashes directly.
+  for (const [p, { feature, sha }] of Object.entries(frozenIndex(r, state))) {
+    if (sha256File(path.join(r, p)) !== sha) {
+      const f = state.features[feature];
+      if (f.state !== 'invalid') { f.prev_state = f.state; f.history.push({ ts: new Date().toISOString(), from: f.state, to: 'invalid', note: `bash changed ${p}` }); f.state = 'invalid'; }
+      problems.push(`frozen file ${p} (${feature}) changed`);
     }
   }
-  if (problems.length) postBlock(problems.join("\n") + "\nThis bypassed the edit hooks via Bash. Fix it now and prefer Edit/Write for file changes.");
-  process.exit(0);
+  if (problems.length) saveState(r, state);
+  // Guarded files: compare with the pre-command snapshot. The harness CLI may change .harness state.
+  const snap = readJSON(snapFile, {});
+  for (const [p, sha] of Object.entries(snap)) {
+    if (harnessCli && p.startsWith('.harness/')) continue;
+    if (p === '.harness/state.json' && problems.length) continue; // we just wrote it
+    if (sha256File(path.join(r, p)) !== sha) problems.push(`guarded file ${p} changed`);
+  }
+  try { fs.unlinkSync(snapFile); } catch {}
+  if (problems.length) {
+    logHit(r, 'R-bash-detect', problems.join('; '));
+    const feats = [...new Set(Object.values(frozenIndex(r, loadState(r))).map(v => v.feature))];
+    block(`[harness R-bash-detect] ${problems.join('; ')}. The run is now invalid: no green work or verify until restore. Orchestrator: node .claude/harness/harness.mjs restore ${feats[0] || '<FEAT>'}`);
+  }
+  allow();
 }
-
-process.exit(0);
+allow();

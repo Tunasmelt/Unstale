@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "COMP-01 Next.js web app (scaffolded in P4)",
+  "description": "COMP-04 web: landing, docs, URL check, folder check, dashboard (built in phase 4)",
   "scripts": {
     "lint": "eslint src",
     "typecheck": "tsc -p tsconfig.json",

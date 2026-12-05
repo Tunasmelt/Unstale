@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "COMP-08/09 unstale CLI + MCP server",
+  "description": "COMP-02 unstale CLI",
   "scripts": {
     "lint": "eslint src",
     "typecheck": "tsc -p tsconfig.json",

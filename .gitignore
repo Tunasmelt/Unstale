@@ -1,13 +1,12 @@
 node_modules/
-.next/
 dist/
 coverage/
 .env
 .env.*
 !.env.example
-.convex/
 .claude/data/
 *.pem
 
 # solo harness scratch
-.harness/tmp/
+.harness/
+__pycache__/
