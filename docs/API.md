@@ -1,7 +1,7 @@
 ---
 doc: API
 last_verified_commit: a37f180
-last_updated: 2026-10-28
+last_updated: 2026-12-05
 owner: Harris Shamsi
 openapi_source: none yet — worker (Hono) to export via zod-openapi in P2; Convex functions listed by hand
 ---
@@ -66,16 +66,16 @@ Status: `active` · `deprecated` · `removed`
 
 | ID | Provider | Purpose | Component | API version | SDK | Secret | Data sent | Last verified | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| EXT-01 | GitHub REST + webhooks | Installation tokens, Checks API, PR reviews, webhooks | COMP-06 | `X-GitHub-Api-Version: 2022-11-28` | @octokit/app@16.1.4, @octokit/webhooks@14.2.0 | GITHUB_APP_PRIVATE_KEY, GITHUB_WEBHOOK_SECRET | finding annotations, suggestion text | 2026-10-15 | active |
-| EXT-02 | Convex | Backend, DB, Workpool | COMP-03 | n/a | convex@1.46.0, @convex-dev/workpool@0.4.14 | CONVEX_DEPLOY_KEY | all app data | 2026-10-15 | active |
-| EXT-03 | Clerk | Sign-in (GitHub social) | COMP-02 | n/a | @clerk/nextjs@7.9.15 | CLERK_SECRET_KEY | GitHub user id, email | 2026-10-15 | active |
-| EXT-04 | LLM providers via Vercel AI SDK | Judgement + fix text | COMP-05 | provider default | ai@7.0.140, @ai-sdk/anthropic@4.0.79, @ai-sdk/openai@4.0.93, @ai-sdk/google@4.0.95 | user keys (sealed) | doc sections + related code snippets | 2026-10-15 | active |
-| EXT-05 | Render | Worker hosting (Docker web service, ADR-018) | COMP-04 | n/a | none | none | none | 2026-10-18 | active |
-| EXT-06 | Vercel | Web hosting | COMP-01 | n/a | next@16.4.1 | none | none | 2026-10-15 | active |
-| EXT-07 | Model Context Protocol (stdio) | Local MCP server for coding agents | COMP-09 | spec 2025-11-25 (SDK default); 2026-07-28 tracked | @modelcontextprotocol/sdk@1.32.1 | none | findings + diffs to the local agent only | 2026-10-17 | active |
-| EXT-08 | OS keychain (macOS Keychain, Windows Credential Manager, Secret Service) | Store CLI token | COMP-08 | n/a | @napi-rs/keyring@2.1.1 | CLI tokens | CLI token | 2026-10-17 | active |
-| EXT-09 | npm registry | Publish `unstale` CLI | COMP-08 | n/a | none | none (OIDC trusted publishing) | package tarball | 2026-10-17 | active |
-| EXT-10 | markdown-it | Markdown parsing and source maps | COMP-07 | token/ruler API | markdown-it@15.0.3 | none | none (in-process) | 2026-10-28 | active |
+| EXT-01 | GitHub REST + webhooks | Installation tokens, Checks API, PR reviews, webhooks | COMP-06 | `X-GitHub-Api-Version: 2022-11-28` | @octokit/app@16.1.4, @octokit/webhooks@14.2.0 | GITHUB_APP_PRIVATE_KEY, GITHUB_WEBHOOK_SECRET | finding annotations, suggestion text | 2026-12-05 | active |
+| EXT-02 | Convex | Backend, DB, Workpool | COMP-03 | n/a | convex@1.46.0, @convex-dev/workpool@0.4.14 | CONVEX_DEPLOY_KEY | all app data | 2026-12-05 | active |
+| EXT-03 | Clerk | Sign-in (GitHub social) | COMP-02 | n/a | @clerk/nextjs@7.9.15 | CLERK_SECRET_KEY | GitHub user id, email | 2026-12-05 | active |
+| EXT-04 | LLM providers via Vercel AI SDK | Judgement + fix text | COMP-05 | provider default | ai@7.0.140, @ai-sdk/anthropic@4.0.79, @ai-sdk/openai@4.0.93, @ai-sdk/google@4.0.95 | user keys (sealed) | doc sections + related code snippets | 2026-12-05 | active |
+| EXT-05 | Render | Worker hosting (Docker web service, ADR-018) | COMP-04 | n/a | none | none | none | 2026-12-05 | active |
+| EXT-06 | Vercel | Web hosting | COMP-01 | n/a | next@16.4.1 | none | none | 2026-12-05 | active |
+| EXT-07 | Model Context Protocol (stdio) | Local MCP server for coding agents | COMP-09 | spec 2025-11-25 (SDK default, unverified 2026-12-05); 2026-07-28 current | @modelcontextprotocol/sdk@1.32.1 | none | findings + diffs to the local agent only | 2026-12-05 | active |
+| EXT-08 | OS keychain (macOS Keychain, Windows Credential Manager, Secret Service) | Store CLI token | COMP-08 | n/a | @napi-rs/keyring@2.1.1 | CLI tokens | CLI token | 2026-12-05 | active |
+| EXT-09 | npm registry | Publish `unstale` CLI | COMP-08 | n/a | none | none (OIDC trusted publishing) | package tarball | 2026-12-05 | active |
+| EXT-10 | markdown-it | Markdown parsing and source maps | COMP-07 | token/ruler API | markdown-it@15.0.3 | none | none (in-process) | 2026-12-05 | active |
 
 ### EXT-10 — markdown-it
 - **Docs used:** https://markdown-it.github.io/markdown-it/ · installed package TypeScript definitions (`dist/markdown-it.d.mts`).
@@ -88,13 +88,13 @@ Status: `active` · `deprecated` · `removed`
 - **Limits:** installation 5,000–12,500 req/h; 50 annotations per request; summary/text ≤ 65,535 chars; token expires after 1 h; webhook reply within 10 s.
 - **Timeout / retries:** 20 s per call; 3 retries with backoff on 5xx/secondary rate limit.
 - **Failure behavior:** run marked `failed`; check run (if created) set to `neutral` with an error summary.
-- **Gotchas:** version `2026-03-10` also exists; `2022-11-28` supported until 2028-03-10 — migrate before then.
+- **Gotchas:** version `2026-03-10` also exists; `2022-11-28` supported until 2028-03-10 — migrate before then. Since 2026-04-27 installation tokens may use a longer stateless `ghs_` format — never assume a 40-character token. Enterprise Cloud installations get 15,000 req/h.
 
 ### EXT-02 — Convex
 - **Docs used:** https://docs.convex.dev/production/state/limits · https://cdn.jsdelivr.net/npm/@convex-dev/workpool@0.4.14/README.md · https://docs.convex.dev/auth/clerk
 - **What we call:** HTTP actions, queries, mutations, Workpool `enqueueAction`, crons.
 - **Limits:** Node actions 10 min / 512 MiB; documents ≤ 1 MiB; free plan 8 concurrent scheduled jobs.
-- **Gotchas:** worker work stays outside Convex (ADR-003).
+- **Gotchas:** worker work stays outside Convex (ADR-003). Workpool 0.5.1 (not adopted) renames the status field `kind` → `state` and adds dead-lettering; `enqueueAction` unchanged — recheck when bumping the pin.
 
 ### EXT-03 — Clerk
 - **Docs used:** https://docs.convex.dev/auth/clerk
@@ -111,7 +111,7 @@ Status: `active` · `deprecated` · `removed`
 ### EXT-07 — Model Context Protocol
 - **Docs used:** https://modelcontextprotocol.io/specification/2026-07-28/changelog
 - **What we call:** `McpServer` + `StdioServerTransport`; two tools with Zod input/output schemas.
-- **Gotchas:** 2026-07-28 removes the `initialize` handshake, replaces server-initiated elicitation with MRTR, deprecates Roots and Sampling — we use none of them. Tool annotations are hints only; safety comes from having no write path (SEC-097).
+- **Gotchas:** 2026-07-28 removes the `initialize` handshake, replaces server-initiated elicitation with MRTR, deprecates Roots, Sampling and Logging — we use none of them. 2026-07-28 is the current spec revision as of 2026-12-05; the SDK GitHub releases show a 2.x line (2.4.0) while npm `latest` is 1.32.2 — which revision 1.32.x defaults to was not confirmed from live docs; confirm in M6.3. Tool annotations are hints only; safety comes from having no write path (SEC-097).
 
 ### EXT-08 — OS keychain
 - **What we call:** `Entry('unstale', 'cli-token')` get/set/delete.
@@ -119,4 +119,5 @@ Status: `active` · `deprecated` · `removed`
 
 ### EXT-09 — npm registry
 - **What we call:** `npm publish --provenance` from GitHub Actions with OIDC trusted publishing.
-- **Gotchas:** reserve the `unstale` name in P0.
+- **Docs used:** https://docs.npmjs.com/trusted-publishers · https://docs.npmjs.com/generating-provenance-statements
+- **Gotchas:** reserve the `unstale` name in P0. Trusted publishing needs npm CLI ≥ 11.5.1 and Node ≥ 22.14.0 on the publish runner; provenance is then attached automatically (`--provenance` still valid).
