@@ -16,6 +16,7 @@ Know exactly which files an agent will read and pull every claim out of them, wi
 - REQ-001.a: A repo source with `README.md`, `apps/web/CLAUDE.md`, `.cursor/rules/style.mdc`, `.github/copilot-instructions.md` and a gitignored `node_modules/x/README.md` yields exactly the first four as entry docs
 - REQ-002.a: `CLAUDE.md` links to `docs/A.md`, which links to `docs/B.md`; `docs/C.md` is linked from nowhere; the agent doc set is `CLAUDE.md`, `docs/A.md`, `docs/B.md`
 - REQ-002.b: Two agent docs that link to each other are each included once and the check finishes
+- REQ-002.c: `CLAUDE.md` imports `@docs/rules.md`, which imports `@./style.md`; the agent doc set is `CLAUDE.md`, `docs/rules.md`, `docs/style.md`
 - REQ-003.a: A doc with one inline code span, one link, one import and one shell command yields four claims with correct lines
 - REQ-003.b: Inline code and links inside a table cell are extracted with the row's line
 - REQ-003.c: In a shell block where some lines start with `$ `, only those lines are commands; a line ending in a backslash joins the next; a heredoc body is not a command

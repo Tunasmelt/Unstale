@@ -3,12 +3,13 @@
 The Stop hook rewrites the auto block below. Read it at session start; never @-import it.
 
 <!-- auto:start -->
-Updated: 2026-12-05T22:03:17.631Z
-Branch: feat/rework-solo-harness · HEAD 198f895
+Updated: 2026-12-13T10:55:07.796Z
+Branch: feat/feat-001 · HEAD d645cb7
 Last commits:
-- 198f895 kickoff: spec + harness
-- 1c9824e Fix audit failure and re-verify EXT-01..10
-- 130b0e3 Merge pull request #1 from Tunasmelt/fix/harness-progress
+- d645cb7 Merge pull request #4 from Tunasmelt/fix/harness-lockfile
+- b5abd80 harness: lockfile is pnpm-lock.yaml
+- 3a5aacf Merge pull request #3 from Tunasmelt/feat/rework-solo-harness
 Features:
-Active run: none
+- FEAT-001: frozen (baseline FEAT-001-b1)
+Active run: FEAT-001-feature-dev-02 (returned)
 <!-- auto:end -->

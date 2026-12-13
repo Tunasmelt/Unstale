@@ -88,11 +88,11 @@
   },
   "test": {
     "command": [
-      "node_modules/.bin/vitest",
+      "node", "node_modules/vitest/vitest.mjs",
       "run",
       "--reporter=junit",
       "--outputFile={junit}",
-      "{tests}"
+      "--exclude", ".harness/**", "{tests}"
     ],
     "cwd": ".",
     "env_allow": [
