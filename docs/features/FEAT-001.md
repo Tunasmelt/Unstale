@@ -36,6 +36,8 @@ Know exactly which files an agent will read and pull every claim out of them, wi
 - EC-8: An empty file, or a file with no claims, gives zero claims and no error
 
 ## Issues
+- ISS-001 (open, REQ-004): table cells past the header's column count are dropped by the parser with no skip
+- ISS-002 (open): CI runs only per-package tests, so `tests/unit` and `tests/acceptance` never run there
 
 ## Paths
 - packages/engine/src/extract.ts
