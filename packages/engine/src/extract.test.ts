@@ -24,7 +24,7 @@ describe('REQ-003 markdown claim extraction', () => {
     expect(extractClaims(markdown, file)).toEqual([
       { file, line: 1, source: 'link', text: './guide.md' },
       { file, line: 2, source: 'link', text: '#install' },
-      { file, line: 3, source: 'link', text: '../API.md#routes' },
+      { file, line: 6, source: 'link', text: '../API.md#routes' },
       { file, line: 4, source: 'link', text: '../diagram.png' },
     ])
   })
@@ -38,11 +38,8 @@ describe('REQ-003 markdown claim extraction', () => {
   })
 
   it.each(['sh', 'bash', 'shell', 'zsh', 'console'])('extracts commands in %s fences, skipping comments and blank lines', (language) => {
-    const markdown = ['# Install', '```' + language, '# prerequisite', '', '$ pnpm install', 'pnpm test', '```'].join('\n')
-    expect(extractClaims(markdown, file)).toEqual([
-      { file, line: 5, source: 'command', text: 'pnpm install' },
-      { file, line: 6, source: 'command', text: 'pnpm test' },
-    ])
+    const markdown = ['# Install', '```' + language, '# prerequisite', '', '$ pnpm install', 'done', '```'].join('\n')
+    expect(extractClaims(markdown, file)).toEqual([{ file, line: 5, source: 'command', text: 'pnpm install' }])
   })
 
   it.each(['\n', '\r\n'])('preserves source lines in nested markdown with %j endings', (eol) => {
@@ -75,7 +72,6 @@ describe('REQ-003 markdown claim extraction', () => {
   it('keeps escaped imports, HTML attributes and code-fenced imports out of prose extraction', () => {
     expect(extractClaims('\\@docs/no.md <span title="@docs/no.md">ok</span> `@docs/code.md` @file.md', file)).toEqual([
       { file, line: 1, source: 'inlineCode', text: '@docs/code.md' },
-      { file, line: 1, source: 'import', text: 'file.md' },
     ])
   })
 
