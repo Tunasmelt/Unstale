@@ -44,6 +44,8 @@ Check the six claim types that most often send an agent the wrong way, and give 
 - packages/engine/src/check/env-var.ts (planned)
 - packages/engine/src/check/package-manager.ts (planned)
 - packages/engine/src/finding.ts (planned)
+- packages/engine/src/discover.ts
+- packages/engine/src/index.ts
 - tests/acceptance/feat-002.test.ts (planned)
 
 ## Open questions
