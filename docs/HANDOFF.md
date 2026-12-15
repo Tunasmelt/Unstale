@@ -5,5 +5,5 @@ The Stop hook rewrites the auto block below. Read it at session start; never @-i
 <!-- auto:start -->
 Features:
 - FEAT-002: frozen (baseline FEAT-002-b1)
-Active run: FEAT-002-feature-dev-02 (running)
+Active run: FEAT-002-feature-dev-04 (returned)
 <!-- auto:end -->
