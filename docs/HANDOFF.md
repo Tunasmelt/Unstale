@@ -6,6 +6,6 @@ The Stop hook rewrites the auto block below. Read it at session start; never @-i
 Features:
 - FEAT-002: accepted (baseline FEAT-002-b1)
 - FEAT-003: accepted (baseline FEAT-003-b2)
-- FEAT-004: red-running
-Active run: FEAT-004-test-writer-01 (running)
+- FEAT-004: red-recorded
+Active run: FEAT-004-test-writer-01 (returned)
 <!-- auto:end -->
