@@ -28,6 +28,7 @@ Run a check on the working tree from a terminal, before an agent starts, with ou
 - EC-19: Run from a subfolder, `check` uses the repo root; `[dir]` narrows which agent docs are reported
 
 ## Issues
+- ISS-003 (open, REQ-017): acceptance test REQ-017.a expects the stale claim at `CLAUDE.md:5`, but its fixture puts `npm run check` (a script that exists) on line 5 and the stale `src/gone.ts` on line 7; the test should expect `CLAUDE.md:7`
 
 ## Paths
 - apps/cli/src/index.ts
