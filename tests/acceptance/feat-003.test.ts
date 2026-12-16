@@ -201,7 +201,7 @@ describe('FEAT-003 never runs repo code', () => {
 
     const result = await check([], repo)
     expect(result.exitCode).toBe(0)
-    expect(fileLines(result.stdout)).toContain('CLAUDE.md:5')
+    expect(fileLines(result.stdout)).toContain('CLAUDE.md:7')
     expect(existsSync(marker), 'no repo script or git hook ran').toBe(false)
   })
 })
