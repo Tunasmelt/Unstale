@@ -1,5 +1,6 @@
 import type { ExtractedClaim } from '../extract.js'
 import { dirOf, joinPath, oneEditAway, type Context, type Manifest } from '../finding.js'
+import { STRENGTH } from '../strength.js'
 import { checkPackageManager, MANAGERS } from './package-manager.js'
 
 /** Package manager commands that are not script runs. */
@@ -135,7 +136,7 @@ async function checkScript(ctx: Context, claim: ExtractedClaim, tokens: string[]
   ctx.find(claim, {
     claimType: 'command',
     claimText: text,
-    evidenceStrength: 'proven',
+    evidenceStrength: STRENGTH.command,
     reason: `script ${run.script} is not in ${manifest.path}`,
     suggestion: oneEditAway(run.script, manifest.scripts),
   })
@@ -194,7 +195,7 @@ async function checkMake(ctx: Context, claim: ExtractedClaim, tokens: string[], 
     ctx.find(claim, {
       claimType: 'command',
       claimText: text,
-      evidenceStrength: 'proven',
+      evidenceStrength: STRENGTH.command,
       reason: `target ${target} is not in ${makefile}`,
       suggestion: oneEditAway(target, rules),
     })

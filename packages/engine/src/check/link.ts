@@ -2,6 +2,7 @@ import MarkdownIt from 'markdown-it'
 
 import type { ExtractedClaim } from '../extract.js'
 import { dirOf, joinPath, type Context } from '../finding.js'
+import { STRENGTH } from '../strength.js'
 
 const MARKDOWN = /\.(?:md|mdc|markdown|mdx)$/i
 const parser = new MarkdownIt({ html: true })
@@ -49,7 +50,7 @@ export async function checkLink(ctx: Context, claim: ExtractedClaim): Promise<vo
   const anchor = hash < 0 ? undefined : decode(claim.text.slice(hash + 1))
   const target = rawPath ? joinPath(dirOf(claim.file), decode(rawPath).replace(/\\/g, '/')) : claim.file
   if (target === undefined) return
-  const proven = { claimType: 'link', claimText: claim.text, evidenceStrength: 'proven' } as const
+  const proven = { claimType: 'link', claimText: claim.text, evidenceStrength: STRENGTH.link } as const
 
   const isFile = ctx.fileSet.has(target)
   if (!isFile && !ctx.dirs.has(target) && target !== '') {

@@ -1,5 +1,6 @@
 import type { ExtractedClaim } from '../extract.js'
 import type { Context } from '../finding.js'
+import { STRENGTH } from '../strength.js'
 
 export type PackageManager = 'npm' | 'pnpm' | 'yarn' | 'bun'
 export const MANAGERS = new Set<string>(['npm', 'pnpm', 'yarn', 'bun'])
@@ -53,7 +54,7 @@ export async function checkPackageManager(ctx: Context, claim: ExtractedClaim, t
   ctx.find(claim, {
     claimType: 'packageManager',
     claimText: text,
-    evidenceStrength: 'proven',
+    evidenceStrength: STRENGTH.packageManager,
     reason: `the repo's only lockfile is ${lock.path}, which belongs to ${lock.manager}, not ${manager}`,
     suggestion: translate(tokens, lock.manager),
   })

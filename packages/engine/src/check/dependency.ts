@@ -1,5 +1,6 @@
 import type { ExtractedClaim } from '../extract.js'
 import { oneEditAway, type Context } from '../finding.js'
+import { STRENGTH } from '../strength.js'
 
 const SCOPED = /^(@[a-z0-9][\w.-]*\/[a-z0-9][\w.-]*)(?:@[^\s@/]+)?$/i
 
@@ -21,7 +22,7 @@ export async function checkDependency(ctx: Context, claim: ExtractedClaim, name:
   ctx.find(claim, {
     claimType: 'dependency',
     claimText: claim.text,
-    evidenceStrength: 'proven',
+    evidenceStrength: STRENGTH.dependency,
     reason: `${name} is in no package.json in the repo source`,
     suggestion: oneEditAway(name, known),
   })

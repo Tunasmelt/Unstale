@@ -1,5 +1,6 @@
 import type { ExtractedClaim } from '../extract.js'
 import { dirOf, joinPath, oneEditAway, type Context } from '../finding.js'
+import { STRENGTH } from '../strength.js'
 
 const EXTENSIONS = new Set(
   (
@@ -54,7 +55,7 @@ export async function checkPath(ctx: Context, claim: ExtractedClaim): Promise<vo
   ctx.find(claim, {
     claimType: 'path',
     claimText: claim.text,
-    evidenceStrength: 'proven',
+    evidenceStrength: STRENGTH.path,
     reason: `no file or folder ${path} in the repo source`,
     suggestion: suggestPath(ctx, candidates),
   })

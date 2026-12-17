@@ -1,5 +1,6 @@
 import type { ExtractedClaim } from '../extract.js'
 import type { Context } from '../finding.js'
+import { STRENGTH } from '../strength.js'
 
 const NAME = '[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+'
 const INLINE = new RegExp(`^\\$?\\{?(${NAME})\\}?(?:=\\S*)?$`)
@@ -42,7 +43,7 @@ export async function checkEnvVar(ctx: Context, claim: ExtractedClaim, name: str
   ctx.find(claim, {
     claimType: 'envVar',
     claimText: name,
-    evidenceStrength: 'likely',
+    evidenceStrength: STRENGTH.envVar,
     reason: `${name} is in no .env example file and no source file`,
   })
 }
