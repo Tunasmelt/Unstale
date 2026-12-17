@@ -7,5 +7,5 @@ Features:
 - FEAT-002: accepted (baseline FEAT-002-b1)
 - FEAT-003: accepted (baseline FEAT-003-b2)
 - FEAT-004: frozen (baseline FEAT-004-b2)
-Active run: FEAT-004-feature-dev-03 (running)
+Active run: FEAT-004-feature-dev-03 (returned)
 <!-- auto:end -->
