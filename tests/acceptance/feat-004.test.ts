@@ -22,8 +22,12 @@
 //   run(argv, { cwd, openRepo, date? }) -> { exitCode, stdout, stderr } (may be a promise)
 //     `pnpm bench`: reads `repos.json` and `labels.json` from cwd and prints, per claim type,
 //     findings, labelled stale, precision and unlabelled count
-//   checkEvidenceStrength(result, setting) -> { ok: boolean, problems: { claimType }[] }
-//     setting: { [claimType]: 'proven' | 'likely' | 'off' }, the engine's evidence strength per claim type
+//   checkEvidenceStrength(result, setting?) -> { ok: boolean, problems: { claimType }[] }
+//     setting: { [claimType]: 'proven' | 'likely' | 'off' }; when left out, the engine's strength table is used
+//
+// packages/engine/src/strength.ts
+//   exports a per-claim-type strength table { [claimType]: 'proven' | 'likely' | 'off' } (ISS-004);
+//   each check takes a finding's evidenceStrength from it
 //   renderBenchmark(result) -> string, the content of `docs/BENCHMARK.md`
 //
 // packages/bench/src/seed.ts
@@ -103,6 +107,8 @@ async function exported<T>(path: string, name: string): Promise<T> {
 
 const BENCH = '../../packages/bench/src/bench.ts'
 const SEED = '../../packages/bench/src/seed.ts'
+const ENGINE = '../../packages/engine/src/index.ts'
+const STRENGTH = '../../packages/engine/src/strength.ts'
 const DATE = '2026-12-16'
 
 const lines = (...parts: string[]) => parts.join('\n') + '\n'
@@ -292,6 +298,66 @@ describe('FEAT-004 evidence strength', () => {
     expect(proven.ok).toBe(false)
     expect(proven.problems).toEqual([expect.objectContaining({ claimType: 'path' })])
     expect((await checkStrength(ten, 'likely')).ok, 'likely with 10 labelled findings passes').toBe(true)
+  })
+
+  it('[ISS-004][REQ-022] a claim type set to likely at 75% precision fails the check', async () => {
+    const seventyFive = await oneRepo(['stale', 'stale', 'stale', 'not-stale'])
+    expect(pathOf(seventyFive).precision).toBe(75)
+
+    const likely = await checkStrength(seventyFive, 'likely')
+    expect(likely.ok, 'likely below 80% fails (ADR-003: off below 80%)').toBe(false)
+    expect(likely.problems).toEqual([expect.objectContaining({ claimType: 'path' })])
+    expect((await checkStrength(seventyFive, 'off' as 'likely')).ok, 'off at 75% passes').toBe(true)
+  })
+})
+
+describe('FEAT-004 evidence strength in the engine', () => {
+  type Strength = 'proven' | 'likely' | 'off'
+  const STRENGTHS = new Set<unknown>(['proven', 'likely', 'off'])
+  const isTable = (value: unknown): value is Record<string, Strength> =>
+    typeof value === 'object' &&
+    value !== null &&
+    !Array.isArray(value) &&
+    Object.keys(value).length > 0 &&
+    Object.values(value).every((v) => STRENGTHS.has(v))
+
+  /** The per-claim-type strength table that packages/engine/src/strength.ts exports, whatever its name. */
+  const strengthTable = async () => {
+    const module = await load(STRENGTH)
+    const table = Object.values(module).find(isTable)
+    expect(table, `${STRENGTH} exports a per-claim-type strength table`).toBeDefined()
+    return table as Record<string, Strength>
+  }
+
+  it('[ISS-004][REQ-022] a path finding takes its evidence strength from the engine strength table', async () => {
+    const table = await strengthTable()
+    expect(table['path'], 'the table sets claim type path').toBeDefined()
+
+    const check = await exported<(repo: unknown) => Promise<{ findings: { claimType: string; claimText: string; evidenceStrength: string }[] }>>(
+      ENGINE,
+      'check',
+    )
+    const report = await check(repoSource(stalePaths(1)))
+    const finding = report.findings.find((f) => f.claimType === 'path' && f.claimText === gone(1))
+    expect(finding, 'the engine reports the missing path').toBeDefined()
+    expect(finding!.evidenceStrength).toBe(table['path'])
+  })
+
+  it('[ISS-004][REQ-022] with no setting passed, a 90% path result fails the check while the engine table says proven', async () => {
+    const table = await strengthTable()
+    expect(table['path'], 'the engine sets path to proven').toBe('proven')
+
+    const check = await exported<(r: BenchResult, s?: Record<string, string>) => { ok: boolean; problems: { claimType: string }[] }>(
+      BENCH,
+      'checkEvidenceStrength',
+    )
+    expect(check).toBeTypeOf('function')
+    const ninety = await oneRepo([...times(27, 'stale'), ...times(3, 'not-stale')])
+    expect(pathOf(ninety).precision).toBe(90)
+
+    const result = check(ninety)
+    expect(result.ok, 'the engine strengths are checked when no setting is passed').toBe(false)
+    expect(result.problems).toEqual(expect.arrayContaining([expect.objectContaining({ claimType: 'path' })]))
   })
 })
 
