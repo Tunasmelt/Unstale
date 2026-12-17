@@ -29,6 +29,7 @@ Turn "trust me" into a number: measure, per claim type, how often a finding is r
 - EC-22: When an engine change moves a finding to another line, its label still matches
 
 ## Issues
+- ISS-004 (open, REQ-022): REQ-022 tests check a hand-passed strength setting and never the strengths the engine uses; tie them to an exported table in packages/engine/src/strength.ts, and cover likely below 80% failing
 
 ## Paths
 - packages/bench/package.json (planned)
@@ -37,6 +38,13 @@ Turn "trust me" into a number: measure, per claim type, how often a finding is r
 - packages/bench/repos.json (planned)
 - packages/bench/labels.json (planned)
 - packages/engine/src/strength.ts (planned)
+- packages/engine/src/check/path.ts
+- packages/engine/src/check/link.ts
+- packages/engine/src/check/command.ts
+- packages/engine/src/check/dependency.ts
+- packages/engine/src/check/env-var.ts
+- packages/engine/src/check/package-manager.ts
+- packages/engine/src/index.ts
 - docs/BENCHMARK.md (planned)
 - tests/acceptance/feat-004.test.ts (planned)
 
