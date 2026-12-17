@@ -1,10 +1,12 @@
 import { extractDoc, isTooLarge, type ExtractedClaim, type Skip } from './extract.js'
+import { findStale, type Finding } from './finding.js'
 import type { RepoSource } from './repo-source.js'
 
 export interface Report {
   entryDocs: string[]
   agentDocs: string[]
   claims: ExtractedClaim[]
+  findings: Finding[]
   skips: Skip[]
 }
 
@@ -79,5 +81,6 @@ export async function check(repo: RepoSource): Promise<Report> {
       if (!(await repo.isIgnored(target))) agentDocs.push(target)
     }
   }
-  return { entryDocs, agentDocs, claims, skips }
+  const stale = await findStale(repo, claims)
+  return { entryDocs, agentDocs, claims, findings: stale.findings, skips: [...skips, ...stale.skips] }
 }

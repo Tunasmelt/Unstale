@@ -1,0 +1,16 @@
+{
+  "name": "bench",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "COMP-03 benchmark: per claim type precision over a pinned set of public repos",
+  "scripts": {
+    "bench": "tsx src/bench.ts --write ../../docs/BENCHMARK.md",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext --noUncheckedIndexedAccess --exactOptionalPropertyTypes --noImplicitOverride --verbatimModuleSyntax --isolatedModules --skipLibCheck --types node src/bench.ts src/seed.ts",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.0"
+  }
+}
