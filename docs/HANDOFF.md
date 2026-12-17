@@ -7,6 +7,6 @@ Features:
 - FEAT-002: accepted (baseline FEAT-002-b1)
 - FEAT-003: accepted (baseline FEAT-003-b2)
 - FEAT-004: accepted (baseline FEAT-004-b2)
-- FEAT-005: red-running
-Active run: FEAT-005-test-writer-01 (running)
+- FEAT-005: red-recorded
+Active run: FEAT-005-test-writer-01 (returned)
 <!-- auto:end -->
