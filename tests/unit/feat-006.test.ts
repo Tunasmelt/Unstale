@@ -1,7 +1,8 @@
 // FEAT-006 unit tests: the claim recognizers and the symbol reader of the unmeasured claim types.
 import { describe, expect, it } from 'vitest'
 
-import { check } from '../../packages/engine/src/index.js'
+import { REPORT_VERSION, reportSchema } from '../../apps/cli/src/index.js'
+import { check, UNMEASURED } from '../../packages/engine/src/index.js'
 import { mcpToolClaims, slashCommandClaim } from '../../packages/engine/src/check/agent-wiring.js'
 import { configKeyClaim } from '../../packages/engine/src/check/config-key.js'
 import { branchNames } from '../../packages/engine/src/check/default-branch.js'
@@ -79,5 +80,20 @@ describe('unmeasured claim types in the engine', () => {
     const report = await check(source({ 'CLAUDE.md': 'Use `git checkout master`.\n' }), { turnedOn: ['defaultBranch'] })
     expect(report.findings).toEqual([])
     expect(report.skips).toEqual([expect.objectContaining({ file: 'CLAUDE.md', line: 1 })])
+  })
+})
+
+describe('reportSchema', () => {
+  it.each([...UNMEASURED])('accepts a --json report with a %s finding', (claimType) => {
+    const report = {
+      reportVersion: REPORT_VERSION,
+      agentDocs: ['CLAUDE.md'],
+      findings: [{ file: 'CLAUDE.md', line: 1, claimType, claimText: 'x', evidenceStrength: 'likely', reason: 'r' }],
+      skips: [],
+      suppressed: 0,
+      notes: [],
+      summary: { findings: 1, byClaimType: { [claimType]: 1 }, byEvidenceStrength: { proven: 0, likely: 1 }, suppressed: 0, skips: 0 },
+    }
+    expect(reportSchema.safeParse(report).success).toBe(true)
   })
 })

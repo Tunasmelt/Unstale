@@ -1,3 +1,4 @@
+import { ClaimType } from '../../../packages/engine/src/index.js'
 import type { CheckResult } from './check.js'
 
 /** Text for a terminal: control characters and bidi overrides removed. */
@@ -23,7 +24,7 @@ const shape =
     Object.entries(optional).every(([key, check]) => !(key in value) || check(value[key])) &&
     Object.keys(value).every((key) => key in required || key in optional)
 
-const CLAIM_TYPES = ['path', 'link', 'command', 'dependency', 'envVar', 'packageManager']
+const CLAIM_TYPES = ClaimType.options
 const isReport = shape({
   reportVersion: (value) => value === REPORT_VERSION,
   agentDocs: list(str),
