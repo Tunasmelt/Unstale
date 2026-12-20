@@ -12,6 +12,10 @@ export interface CheckResult {
   skips: Skip[]
   suppressed: number
   notes: string[]
+  /** The repo root, real path; every finding's file is relative to it. */
+  root: string
+  /** True when the repo root is a git work tree. */
+  git: boolean
 }
 
 export class UsageError extends Error {}
@@ -92,5 +96,7 @@ export async function runCheck(cwd: string, dir?: string): Promise<CheckResult> 
     skips: [...report.skips, ...added.skips].filter((s) => inScope(s.file)),
     suppressed,
     notes,
+    root,
+    git: Boolean(top),
   }
 }
