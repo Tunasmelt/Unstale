@@ -53,6 +53,7 @@ Cover the other things an agent doc points at: flags, config keys, symbols, agen
 - apps/cli/src/check.ts
 - apps/cli/src/config.ts
 - apps/cli/src/disk-source.ts
+- apps/cli/src/print.ts
 
 ## Open questions
 - none

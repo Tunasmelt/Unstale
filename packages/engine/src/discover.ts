@@ -38,8 +38,8 @@ function resolve(from: string, { source, text }: ExtractedClaim): string | undef
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
-/** Check a repo source: find the agent docs and extract their claims. */
-export async function check(repo: RepoSource): Promise<Report> {
+/** Check a repo source: find the agent docs and extract their claims. Unmeasured claim types run only when in `turnedOn`. */
+export async function check(repo: RepoSource, options: { turnedOn?: Iterable<string> } = {}): Promise<Report> {
   const files = await repo.listFiles()
   const listed = new Set(files)
   const entryDocs: string[] = []
@@ -81,6 +81,6 @@ export async function check(repo: RepoSource): Promise<Report> {
       if (!(await repo.isIgnored(target))) agentDocs.push(target)
     }
   }
-  const stale = await findStale(repo, claims)
+  const stale = await findStale(repo, claims, options.turnedOn)
   return { entryDocs, agentDocs, claims, findings: stale.findings, skips: [...skips, ...stale.skips] }
 }

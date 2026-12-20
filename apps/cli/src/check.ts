@@ -1,7 +1,15 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 
-import { check as engineCheck, extractClaims, type ExtractedClaim, type Finding, type RepoSource, type Skip } from '../../../packages/engine/src/index.js'
+import {
+  check as engineCheck,
+  extractClaims,
+  UNMEASURED,
+  type ExtractedClaim,
+  type Finding,
+  type RepoSource,
+  type Skip,
+} from '../../../packages/engine/src/index.js'
 import { findStale } from '../../../packages/engine/src/finding.js'
 import { type Config, ignoreMatcher, parseConfig } from './config.js'
 import { diskSource, gitRoot } from './disk-source.js'
@@ -69,7 +77,9 @@ export async function runCheck(cwd: string, dir?: string): Promise<CheckResult> 
   const notes = top ? [] : ['gitignore rules are unavailable: not a git repo']
   const config = readConfig(root)
   const repo = diskSource(root, { git: Boolean(top), extraIgnored: ignoreMatcher(config.ignore) })
-  const report = await engineCheck(repo)
+  // Unmeasured claim types are off unless `.unstale.yml` turns them on (REQ-031).
+  const turnedOnTypes = UNMEASURED.filter((type) => config.claimTypes[type] === true)
+  const report = await engineCheck(repo, { turnedOn: turnedOnTypes })
 
   // Entry docs added in `.unstale.yml` that discovery did not find.
   const listed = new Set(await repo.listFiles())
@@ -79,7 +89,7 @@ export async function runCheck(cwd: string, dir?: string): Promise<CheckResult> 
   }
   const claims: ExtractedClaim[] = []
   for (const doc of extra) claims.push(...extractClaims(await repo.readFile(doc), doc))
-  const added = claims.length ? await findStale(repo, claims) : { findings: [], skips: [] }
+  const added = claims.length ? await findStale(repo, claims, turnedOnTypes) : { findings: [], skips: [] }
 
   const scope = dir === undefined ? '' : relative(root, start).split(sep).join('/')
   if (scope.startsWith('..')) throw new UsageError(`${dir} is outside the repo root`)

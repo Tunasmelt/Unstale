@@ -1,4 +1,4 @@
-import type { FindingClaimType } from './finding.js'
+import type { FindingClaimType, UnmeasuredClaimType } from './finding.js'
 
 export type Strength = 'proven' | 'likely' | 'off'
 
@@ -13,7 +13,7 @@ export const STRENGTH = {
   dependency: 'proven',
   packageManager: 'proven',
   envVar: 'likely',
-} as const satisfies Record<FindingClaimType, Strength>
+} as const satisfies Record<Exclude<FindingClaimType, UnmeasuredClaimType>, Strength>
 
 /** The labelled numbers of one claim type in a benchmark result. */
 export interface Measured {

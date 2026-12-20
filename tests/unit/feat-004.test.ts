@@ -41,7 +41,7 @@ describe('strength table', () => {
   it('gives each finding the strength of its claim type', async () => {
     const report = await check(source({ 'CLAUDE.md': 'Old: `src/gone.ts`. See [x](docs/gone.md).\n', 'src/a.ts': '' }))
     expect(report.findings.length).toBeGreaterThan(1)
-    for (const finding of report.findings) expect(finding.evidenceStrength).toBe(STRENGTH[finding.claimType])
+    for (const finding of report.findings) expect(finding.evidenceStrength).toBe((STRENGTH as Record<string, string>)[finding.claimType])
   })
 })
 

@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import type { RepoSource } from '../../../packages/engine/src/index.js'
+import type { Branches, RepoSource } from '../../../packages/engine/src/index.js'
 
 // Every git call turns off what could run repo code: hooks, fsmonitor, external helpers.
 const SAFE = ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'core.untrackedCache=false', '-c', 'core.pager=cat']
@@ -81,5 +81,23 @@ export function diskSource(root: string, options: { git: boolean; extraIgnored?:
       for (let i = path.indexOf('/'); i !== -1; i = path.indexOf('/', i + 1)) if (set.has(path.slice(0, i))) return true
       return false
     },
+    async branches() {
+      return options.git ? gitBranches(root) : undefined
+    },
   }
+}
+
+/** Local and remote branch names from git; undefined when git cannot say. */
+function gitBranches(root: string): Branches | undefined {
+  const refs = git(root, ['for-each-ref', '--format=%(refname)', 'refs/heads', 'refs/remotes'])
+  const remotes = git(root, ['remote'])
+  const shallow = git(root, ['rev-parse', '--is-shallow-repository'])
+  if (!refs || refs.status !== 0 || !remotes || remotes.status !== 0 || !shallow || shallow.status !== 0) return undefined
+  const local: string[] = []
+  const remote: string[] = []
+  for (const ref of refs.stdout.split('\n')) {
+    if (ref.startsWith('refs/heads/')) local.push(ref.slice('refs/heads/'.length))
+    else if (ref.startsWith('refs/remotes/') && !ref.endsWith('/HEAD')) remote.push(ref.slice('refs/remotes/'.length))
+  }
+  return { local, remote, hasRemote: remotes.stdout.trim() !== '', shallow: shallow.stdout.trim() === 'true' }
 }

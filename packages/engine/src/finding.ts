@@ -1,12 +1,22 @@
+import { checkMcpTool, checkSlashCommand, mcpToolClaims, slashCommandClaim } from './check/agent-wiring.js'
+import { checkCiBacking, claimsCiBacking } from './check/ci-backing.js'
+import { checkCliFlag, commandWords } from './check/cli-flag.js'
 import { checkCommandLine, isCommandLine } from './check/command.js'
+import { checkConfigKey, configKeyClaim } from './check/config-key.js'
+import { checkDefaultBranch } from './check/default-branch.js'
 import { checkDependency, dependencyClaim } from './check/dependency.js'
 import { checkEnvVar, envVarClaim, envVarsInShell } from './check/env-var.js'
 import { checkLink } from './check/link.js'
 import { checkPath } from './check/path.js'
+import { checkQualifiedSymbol, qualifiedSymbolClaim } from './check/qualified-symbol.js'
 import type { ExtractedClaim, Skip } from './extract.js'
-import type { RepoSource } from './repo-source.js'
+import type { Branches, RepoSource } from './repo-source.js'
 
-export type FindingClaimType = 'path' | 'link' | 'command' | 'dependency' | 'envVar' | 'packageManager'
+/** Claim types with no benchmark result yet: off unless turned on (REQ-031). */
+export const UNMEASURED = ['cliFlag', 'configKey', 'qualifiedSymbol', 'agentWiring', 'ciBacking', 'defaultBranch'] as const
+export type UnmeasuredClaimType = (typeof UNMEASURED)[number]
+
+export type FindingClaimType = 'path' | 'link' | 'command' | 'dependency' | 'envVar' | 'packageManager' | UnmeasuredClaimType
 
 export interface Finding {
   file: string
@@ -24,6 +34,8 @@ export interface Manifest {
   name?: string
   scripts: Set<string>
   dependencies: Set<string>
+  /** Command names its `bin` field installs. */
+  bins: Set<string>
 }
 
 /** What every check reads the repo through, and where it records findings and skips. */
@@ -35,6 +47,7 @@ export interface Context {
   read(path: string): Promise<string | undefined>
   lineOf(claim: ExtractedClaim): Promise<string>
   manifests(): Promise<Manifest[]>
+  branches(): Promise<Branches | undefined>
   find(claim: ExtractedClaim, fields: Omit<Finding, 'file' | 'line' | 'suggestion'> & { suggestion?: string | undefined }): void
   skip(claim: ExtractedClaim, reason: string): void
 }
@@ -88,7 +101,12 @@ const readJson = (text: string | undefined): Record<string, unknown> | undefined
 const keys = (value: unknown) => (value && typeof value === 'object' ? Object.keys(value) : [])
 
 /** Check extracted claims against the repo source: stale claims become findings, unverifiable ones skips. */
-export async function findStale(repo: RepoSource, claims: ExtractedClaim[]): Promise<{ findings: Finding[]; skips: Skip[] }> {
+export async function findStale(
+  repo: RepoSource,
+  claims: ExtractedClaim[],
+  turnedOn: Iterable<string> = [],
+): Promise<{ findings: Finding[]; skips: Skip[] }> {
+  const on = new Set(turnedOn)
   const files = await repo.listFiles()
   const fileSet = new Set(files)
   const dirs = new Set<string>()
@@ -97,6 +115,7 @@ export async function findStale(repo: RepoSource, claims: ExtractedClaim[]): Pro
   const ignored = new Map<string, Promise<boolean>>()
   const contents = new Map<string, Promise<string | undefined>>()
   let manifests: Promise<Manifest[]> | undefined
+  let branches: Promise<Branches | undefined> | undefined
   const findings: Finding[] = []
   const skips: Skip[] = []
 
@@ -136,11 +155,16 @@ export async function findStale(repo: RepoSource, claims: ExtractedClaim[]): Pro
             ...(typeof json['name'] === 'string' ? { name: json['name'] } : {}),
             scripts: new Set(keys(json['scripts'])),
             dependencies,
+            bins: binNames(json),
           })
         }
         return found
       })()
       return manifests
+    },
+    branches() {
+      branches ??= repo.branches ? repo.branches().catch(() => undefined) : Promise.resolve(undefined)
+      return branches
     },
     find(claim, fields) {
       const { suggestion, ...rest } = fields
@@ -151,23 +175,56 @@ export async function findStale(repo: RepoSource, claims: ExtractedClaim[]): Pro
     },
   }
 
+  /** The unmeasured checks of a command claim, each only when turned on. */
+  const commandChecks = async (claim: ExtractedClaim, isCommand: boolean) => {
+    for (const words of commandWords(claim.text)) {
+      if (on.has('cliFlag')) await checkCliFlag(ctx, claim, words)
+      if (on.has('defaultBranch')) await checkDefaultBranch(ctx, claim, words)
+    }
+    if (isCommand && on.has('ciBacking') && (await claimsCiBacking(ctx, claim))) await checkCiBacking(ctx, claim, claim.text)
+  }
+
   for (const claim of claims) {
     if (claim.source === 'link') {
       await checkLink(ctx, claim)
     } else if (claim.source === 'command') {
       await checkCommandLine(ctx, claim)
       for (const name of envVarsInShell(claim.text)) await checkEnvVar(ctx, claim, name)
+      await commandChecks(claim, true)
     } else if (claim.source === 'import') {
       await checkPath(ctx, claim)
-    } else if (isCommandLine(claim.text)) {
-      await checkCommandLine(ctx, claim)
     } else {
-      const dependency = dependencyClaim(claim.text)
-      const envVar = envVarClaim(claim.text)
-      if (dependency) await checkDependency(ctx, claim, dependency)
-      else if (envVar) await checkEnvVar(ctx, claim, envVar)
-      else await checkPath(ctx, claim)
+      const slash = slashCommandClaim(claim.text)
+      const qualified = qualifiedSymbolClaim(claim.text)
+      const configKey = configKeyClaim(claim.text)
+      if (slash !== undefined || isRoute(claim.text)) {
+        // A slash command or a URL route, not a repo path.
+        if (slash !== undefined && on.has('agentWiring')) await checkSlashCommand(ctx, claim, slash)
+      } else if (isCommandLine(claim.text)) {
+        await checkCommandLine(ctx, claim)
+      } else if (qualified) {
+        if (on.has('qualifiedSymbol')) await checkQualifiedSymbol(ctx, claim, qualified)
+      } else {
+        const dependency = dependencyClaim(claim.text)
+        const envVar = envVarClaim(claim.text)
+        if (dependency) await checkDependency(ctx, claim, dependency)
+        else if (envVar) await checkEnvVar(ctx, claim, envVar)
+        else await checkPath(ctx, claim)
+        if (configKey && on.has('configKey')) await checkConfigKey(ctx, claim, configKey)
+      }
+      if (on.has('agentWiring')) for (const { token, server } of mcpToolClaims(claim.text)) await checkMcpTool(ctx, claim, token, server)
+      await commandChecks(claim, isCommandLine(claim.text))
     }
   }
   return { findings, skips }
+}
+
+/** `/a/b` with no file extension at the end: a URL route, not a repo path. */
+const isRoute = (text: string) => /^\/[\w-]+(?:\/[\w:{}-]*)*\/?$/.test(text.trim())
+
+/** The command names a package.json `bin` field installs. */
+function binNames(json: Record<string, unknown>): Set<string> {
+  const bin = json['bin']
+  if (typeof bin === 'string' && typeof json['name'] === 'string') return new Set([json['name'].split('/').pop() as string])
+  return new Set(keys(bin))
 }
