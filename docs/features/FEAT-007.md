@@ -27,6 +27,19 @@ Catch a doc that names a real thing with the wrong value: an old tool version, a
 - packages/engine/src/check/code-block-import.ts (planned)
 - packages/engine/src/check/replaced-tool.ts (planned)
 - tests/acceptance/feat-007.test.ts (planned)
+- packages/engine/src/index.ts
+- packages/engine/src/index.test.ts
+- packages/engine/src/extract.ts
+- packages/engine/src/extract.test.ts
+- packages/engine/src/discover.ts
+- packages/engine/src/strength.ts
+- packages/engine/src/finding.ts
+- packages/engine/src/symbols.ts
+- packages/engine/src/repo-source.ts
+- apps/cli/src/check.ts
+- apps/cli/src/config.ts
+- apps/cli/src/disk-source.ts
+- apps/cli/src/print.ts
 
 ## Open questions
 - none
