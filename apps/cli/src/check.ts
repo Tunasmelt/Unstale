@@ -3,7 +3,7 @@ import { join, relative, resolve, sep } from 'node:path'
 
 import {
   check as engineCheck,
-  extractClaims,
+  extractDoc,
   UNMEASURED,
   type ExtractedClaim,
   type Finding,
@@ -88,7 +88,10 @@ export async function runCheck(cwd: string, dir?: string): Promise<CheckResult> 
     if (listed.has(doc) && !report.agentDocs.includes(doc) && !extra.includes(doc) && !(await repo.isIgnored(doc))) extra.push(doc)
   }
   const claims: ExtractedClaim[] = []
-  for (const doc of extra) claims.push(...extractClaims(await repo.readFile(doc), doc))
+  for (const doc of extra) {
+    const extracted = extractDoc(await repo.readFile(doc), doc)
+    claims.push(...extracted.claims, ...extracted.codeImports)
+  }
   const added = claims.length ? await findStale(repo, claims, turnedOnTypes) : { findings: [], skips: [] }
 
   const scope = dir === undefined ? '' : relative(root, start).split(sep).join('/')

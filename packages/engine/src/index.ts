@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 export { check } from './discover.js'
 export type { Report } from './discover.js'
-export { extractClaims } from './extract.js'
+export { extractClaims, extractDoc } from './extract.js'
 export type { ExtractedClaim, Skip } from './extract.js'
 export { UNMEASURED } from './finding.js'
 export type { Finding, UnmeasuredClaimType } from './finding.js'
@@ -27,6 +27,9 @@ export const ClaimType = z.enum([
   'agentWiring',
   'ciBacking',
   'defaultBranch',
+  'toolVersion',
+  'codeBlockImport',
+  'replacedTool',
 ])
 export type ClaimType = z.infer<typeof ClaimType>
 

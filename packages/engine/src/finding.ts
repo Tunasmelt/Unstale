@@ -1,6 +1,7 @@
 import { checkMcpTool, checkSlashCommand, mcpToolClaims, slashCommandClaim } from './check/agent-wiring.js'
 import { checkCiBacking, claimsCiBacking } from './check/ci-backing.js'
 import { checkCliFlag, commandWords } from './check/cli-flag.js'
+import { checkCodeBlockImport } from './check/code-block-import.js'
 import { checkCommandLine, isCommandLine } from './check/command.js'
 import { checkConfigKey, configKeyClaim } from './check/config-key.js'
 import { checkDefaultBranch } from './check/default-branch.js'
@@ -9,11 +10,23 @@ import { checkEnvVar, envVarClaim, envVarsInShell } from './check/env-var.js'
 import { checkLink } from './check/link.js'
 import { checkPath } from './check/path.js'
 import { checkQualifiedSymbol, qualifiedSymbolClaim } from './check/qualified-symbol.js'
+import { checkReplacedTool } from './check/replaced-tool.js'
+import { checkToolVersion } from './check/tool-version.js'
 import type { ExtractedClaim, Skip } from './extract.js'
 import type { Branches, RepoSource } from './repo-source.js'
 
 /** Claim types with no benchmark result yet: off unless turned on (REQ-031). */
-export const UNMEASURED = ['cliFlag', 'configKey', 'qualifiedSymbol', 'agentWiring', 'ciBacking', 'defaultBranch'] as const
+export const UNMEASURED = [
+  'cliFlag',
+  'configKey',
+  'qualifiedSymbol',
+  'agentWiring',
+  'ciBacking',
+  'defaultBranch',
+  'toolVersion',
+  'codeBlockImport',
+  'replacedTool',
+] as const
 export type UnmeasuredClaimType = (typeof UNMEASURED)[number]
 
 export type FindingClaimType = 'path' | 'link' | 'command' | 'dependency' | 'envVar' | 'packageManager' | UnmeasuredClaimType
@@ -180,12 +193,16 @@ export async function findStale(
     for (const words of commandWords(claim.text)) {
       if (on.has('cliFlag')) await checkCliFlag(ctx, claim, words)
       if (on.has('defaultBranch')) await checkDefaultBranch(ctx, claim, words)
+      if (on.has('replacedTool')) await checkReplacedTool(ctx, claim, words, isCommand)
     }
+    if (on.has('toolVersion')) await checkToolVersion(ctx, claim)
     if (isCommand && on.has('ciBacking') && (await claimsCiBacking(ctx, claim))) await checkCiBacking(ctx, claim, claim.text)
   }
 
   for (const claim of claims) {
-    if (claim.source === 'link') {
+    if (claim.source === 'codeImport') {
+      if (on.has('codeBlockImport')) await checkCodeBlockImport(ctx, claim)
+    } else if (claim.source === 'link') {
       await checkLink(ctx, claim)
     } else if (claim.source === 'command') {
       await checkCommandLine(ctx, claim)
