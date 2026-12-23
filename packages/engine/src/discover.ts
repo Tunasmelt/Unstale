@@ -50,6 +50,7 @@ export async function check(repo: RepoSource, options: { turnedOn?: Iterable<str
   const agentDocs = [...entryDocs]
   const seen = new Set(entryDocs)
   const claims: ExtractedClaim[] = []
+  const codeImports: ExtractedClaim[] = []
   const skips: Skip[] = []
   // The list grows while it is walked; `seen` makes link cycles end.
   for (const file of agentDocs) {
@@ -72,6 +73,7 @@ export async function check(repo: RepoSource, options: { turnedOn?: Iterable<str
       continue
     }
     for (const skip of doc.skips) skips.push(skip)
+    for (const claim of doc.codeImports) codeImports.push(claim)
     for (const claim of doc.claims) {
       claims.push(claim)
       if (claim.source !== 'link' && claim.source !== 'import') continue
@@ -81,6 +83,7 @@ export async function check(repo: RepoSource, options: { turnedOn?: Iterable<str
       if (!(await repo.isIgnored(target))) agentDocs.push(target)
     }
   }
-  const stale = await findStale(repo, claims, options.turnedOn)
+  // Code-block imports are checked only when turned on, so they stay out of the report's claims.
+  const stale = await findStale(repo, [...claims, ...codeImports], options.turnedOn)
   return { entryDocs, agentDocs, claims, findings: stale.findings, skips: [...skips, ...stale.skips] }
 }

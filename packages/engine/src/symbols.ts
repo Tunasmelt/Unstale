@@ -22,7 +22,12 @@ const names = (list: string) =>
 /** The repo file a relative import points at, if it is in the repo source. */
 function resolveImport(from: string, specifier: string, files: Set<string>): string | undefined {
   if (!specifier.startsWith('.')) return undefined
-  const base = joinPath(dirOf(from), specifier)
+  return resolveModule(dirOf(from), specifier, files)
+}
+
+/** The JS or TS file a module path under `dir` resolves to, trying the usual extensions and index files. */
+export function resolveModule(dir: string, specifier: string, files: Set<string>): string | undefined {
+  const base = joinPath(dir, specifier)
   if (base === undefined) return undefined
   const stem = base.replace(/\.(?:js|mjs|cjs|jsx)$/, '')
   for (const candidate of [base, ...RESOLVE_EXTENSIONS.map((ext) => stem + ext)]) if (files.has(candidate)) return candidate

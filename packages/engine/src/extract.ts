@@ -3,8 +3,10 @@ import MarkdownIt from 'markdown-it'
 export interface ExtractedClaim {
   file: string
   line: number
-  source: 'inlineCode' | 'link' | 'import' | 'command'
+  source: 'inlineCode' | 'link' | 'import' | 'command' | 'codeImport'
   text: string
+  /** For a code-block import: `js`, `python`, or the fence language when it has no parser. */
+  lang?: string
 }
 
 export interface Skip {
@@ -78,6 +80,38 @@ function importPath(raw: string): string | undefined {
   return /^(?:\.\.?\/|~\/)/.test(path) || (path.includes('/') && /\.[A-Za-z0-9]+$/.test(path)) ? path : undefined
 }
 
+const JS_LANGS = new Set(['ts', 'tsx', 'typescript', 'js', 'jsx', 'javascript', 'mjs', 'cjs', 'mts', 'cts'])
+const PY_LANGS = new Set(['py', 'python', 'python3'])
+const NOT_CODE = new Set(['', 'text', 'txt', 'plaintext', 'md', 'markdown', 'diff', 'json', 'jsonc', 'yaml', 'yml', 'toml', 'ini', 'html', 'xml', 'css'])
+const JS_IMPORT = /^(?:import\b|export\b.*\bfrom\b|(?:const|let|var)\b.*\brequire\s*\()/
+const PY_IMPORT = /^(?:from\s+\S+\s+import\b|import\s+[\w.]+)/
+const OTHER_IMPORT = /^(?:import\s|use\s+[\w:]+|from\s+\S+\s+import\s|#\s*include\s|extern\s+crate\s|require\s|using\s+[\w.]+\s*;)/
+
+/** Import statements of a TS, JS or Python fence, multi-line ones joined; for other languages, the import-like lines. */
+function fenceImports(content: string, info: string): { index: number; text: string; lang: string }[] {
+  const raw = (info.trim().split(/\s/)[0] ?? '').toLowerCase()
+  const lang = JS_LANGS.has(raw) ? 'js' : PY_LANGS.has(raw) ? 'python' : raw
+  if (NOT_CODE.has(lang) || SHELLS.has(lang)) return []
+  const pattern = lang === 'js' ? JS_IMPORT : lang === 'python' ? PY_IMPORT : OTHER_IMPORT
+  const [open, close] = lang === 'python' ? ['(', ')'] : ['{', '}']
+  const lines = content.split('\n')
+  const found: { index: number; text: string; lang: string }[] = []
+  for (let index = 0; index < lines.length; index++) {
+    const line = (lines[index] ?? '').trim()
+    if (!pattern.test(line)) continue
+    const parts = [line]
+    let end = index
+    if (lang === 'js' || lang === 'python') {
+      while (parts.join(' ').split(open).length > parts.join(' ').split(close).length && end < lines.length - 1) {
+        parts.push((lines[++end] ?? '').trim())
+      }
+    }
+    found.push({ index, text: parts.join(' '), lang })
+    index = end
+  }
+  return found
+}
+
 /** Replace YAML frontmatter with blank lines, so every later line keeps its number. */
 function blankFrontmatter(lines: string[]): string[] {
   if (lines[0]?.trimEnd() !== '---') return lines
@@ -86,7 +120,7 @@ function blankFrontmatter(lines: string[]): string[] {
 }
 
 /** Extract candidates only, with what could not be processed. Not verified findings; never causes I/O. */
-export function extractDoc(markdown: string, file: string): { claims: ExtractedClaim[]; skips: Skip[] } {
+export function extractDoc(markdown: string, file: string): { claims: ExtractedClaim[]; skips: Skip[]; codeImports: ExtractedClaim[] } {
   if (isTooLarge(markdown)) throw new RangeError('Markdown exceeds the 1 MB UTF-8 limit')
   const lines = blankFrontmatter(markdown.replace(/\r\n?/g, '\n').split('\n'))
   const md = new MarkdownIt({ html: true, linkify: false, maxNesting: MAX_NESTING })
@@ -98,6 +132,7 @@ export function extractDoc(markdown: string, file: string): { claims: ExtractedC
 
   const claims: ExtractedClaim[] = []
   const skips: Skip[] = []
+  const codeImports: ExtractedClaim[] = []
   const tooDeep = (line: number) => skips.push({ file, line, reason: 'nested deeper than the parser limit' })
 
   // The parser drops what is past its nesting limit without saying so.
@@ -201,6 +236,10 @@ export function extractDoc(markdown: string, file: string): { claims: ExtractedC
       for (const { index, text } of fenceCommands(block.content)) {
         claims.push({ file, line: block.map[0] + index + 2, source: 'command', text })
       }
+    } else if (block.type === 'fence' && block.map) {
+      for (const { index, text, lang } of fenceImports(block.content, block.info)) {
+        codeImports.push({ file, line: block.map[0] + index + 2, source: 'codeImport', text, lang })
+      }
     } else if (block.type === 'inline') {
       inlineSource = block.content
       baseLine = block.map?.[0] ?? rowLine
@@ -215,7 +254,7 @@ export function extractDoc(markdown: string, file: string): { claims: ExtractedC
       if (cutShort !== undefined) tooDeep(cutShort)
     }
   }
-  return { claims, skips }
+  return { claims, skips, codeImports }
 }
 
 export function extractClaims(markdown: string, file: string): ExtractedClaim[] {
