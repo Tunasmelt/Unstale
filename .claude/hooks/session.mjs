@@ -18,6 +18,8 @@ if (ev === 'SessionStart') {
   }
   const parts = [];
   if (fs.existsSync(handoff)) parts.push(fs.readFileSync(handoff, 'utf8').split('\n').slice(0, 40).join('\n'));
+  parts.push([`Branch: ${git(r, ['branch', '--show-current'])} · HEAD ${git(r, ['rev-parse', '--short', 'HEAD'])}`,
+    'Last commits:', ...git(r, ['log', '--oneline', '-3']).split('\n').map(l => `- ${l}`)].join('\n'));
   const init = path.join(r, 'init.sh');
   if (fs.existsSync(init)) {
     const s = spawnSync('bash', [init], { cwd: r, encoding: 'utf8', timeout: 60e3 });
@@ -50,10 +52,9 @@ if (ev === 'Stop') {
   if (input.stop_hook_active) allow();
   const { st, feats } = summary();
   const block = [
+    // Harness state only. Git data is shown live at SessionStart, so this tracked
+    // file changes only when feature state changes, not on every Stop.
     '<!-- auto:start -->',
-    `Updated: ${new Date().toISOString()}`,
-    `Branch: ${git(r, ['branch', '--show-current'])} · HEAD ${git(r, ['rev-parse', '--short', 'HEAD'])}`,
-    'Last commits:', ...git(r, ['log', '--oneline', '-3']).split('\n').map(l => `- ${l}`),
     'Features:', ...feats,
     `Active run: ${st.active_run ? `${st.active_run.run_id} (${st.active_run.status})` : 'none'}`,
     '<!-- auto:end -->',
@@ -61,7 +62,7 @@ if (ev === 'Stop') {
   let t = fs.existsSync(handoff) ? fs.readFileSync(handoff, 'utf8') : '# Handoff\n\n';
   t = /<!-- auto:start -->[\s\S]*<!-- auto:end -->/.test(t) ? t.replace(/<!-- auto:start -->[\s\S]*<!-- auto:end -->/, block) : `${t.trimEnd()}\n\n${block}\n`;
   fs.mkdirSync(path.dirname(handoff), { recursive: true });
-  fs.writeFileSync(handoff, t);
+  if (!fs.existsSync(handoff) || fs.readFileSync(handoff, 'utf8') !== t) fs.writeFileSync(handoff, t);
   allow();
 }
 

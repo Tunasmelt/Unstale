@@ -37,6 +37,10 @@ Repair a stale claim in seconds, one approved hunk at a time, with no chance of 
 - apps/cli/src/fix.ts (planned)
 - apps/cli/src/hunk.ts (planned)
 - apps/cli/src/rename-history.ts (planned)
+- apps/cli/src/index.ts
+- apps/cli/src/check.ts
+- apps/cli/src/print.ts
+- packages/engine/src/finding.ts
 - tests/acceptance/feat-005.test.ts (planned)
 
 ## Open questions

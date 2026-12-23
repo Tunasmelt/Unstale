@@ -1,0 +1,122 @@
+[
+  {
+    "url": "https://github.com/oven-sh/bun",
+    "sha": "75201376c9c1d516d53449435f265a12101d7a6c"
+  },
+  {
+    "url": "https://github.com/getsentry/sentry",
+    "sha": "ee19d9faed23031eb495c510faadd52cd39b0db7"
+  },
+  {
+    "url": "https://github.com/astral-sh/ruff",
+    "sha": "650cd513d4cb3f50c2694b68a895e2a5e86854f1"
+  },
+  {
+    "url": "https://github.com/astral-sh/uv",
+    "sha": "48b0225da22099b4dbe9fe0fe09cfcdad14f9245"
+  },
+  {
+    "url": "https://github.com/pydantic/pydantic-ai",
+    "sha": "1f313767c2176d378b3025fb8d91e21736e0d523"
+  },
+  {
+    "url": "https://github.com/openai/openai-agents-python",
+    "sha": "459fa525129d34dbfebe025669888b609bea59de"
+  },
+  {
+    "url": "https://github.com/apache/airflow",
+    "sha": "43b3ee8d87d93cdca1500000e080bb9f63abef66"
+  },
+  {
+    "url": "https://github.com/n8n-io/n8n",
+    "sha": "fba6f113332e78b5d86cf1e06fb3badbfc590ff2"
+  },
+  {
+    "url": "https://github.com/excalidraw/excalidraw",
+    "sha": "0d0121807d4ba7ec50b87f70f2cfcb9dc8817a91"
+  },
+  {
+    "url": "https://github.com/langchain-ai/langchain",
+    "sha": "aec2da59d76f20c20f295cbef4340d095f370dd2"
+  },
+  {
+    "url": "https://github.com/modelcontextprotocol/servers",
+    "sha": "172e0d52ae4add9ce7bbade3bfa842fce34157ce"
+  },
+  {
+    "url": "https://github.com/modelcontextprotocol/typescript-sdk",
+    "sha": "abf757e9914778291a167837c919cee97a7db75b"
+  },
+  {
+    "url": "https://github.com/modelcontextprotocol/python-sdk",
+    "sha": "ef34c57c9cf1f517ec48cab55b097bf805b10bbb"
+  },
+  {
+    "url": "https://github.com/anthropics/claude-agent-sdk-python",
+    "sha": "8433741e03643a585fa2b98991a67a2fd44fb51f"
+  },
+  {
+    "url": "https://github.com/anthropics/anthropic-sdk-python",
+    "sha": "7258b8c478e7a40409afeaf5f6c34a95680a9d30"
+  },
+  {
+    "url": "https://github.com/PostHog/posthog",
+    "sha": "91bf421c3992a75773e7b2a5194978f76b57fa22"
+  },
+  {
+    "url": "https://github.com/mastra-ai/mastra",
+    "sha": "267507d50e6195aa8f2d0a9b0e412ccddb91d3a4"
+  },
+  {
+    "url": "https://github.com/cloudflare/workers-sdk",
+    "sha": "11d699eaec491c69e668bee768968675916a812f"
+  },
+  {
+    "url": "https://github.com/vercel/next.js",
+    "sha": "f0efc31e164cd41737740eaeb962ab1e4e62b61a"
+  },
+  {
+    "url": "https://github.com/vercel/ai",
+    "sha": "478ce7f153a529dd656a92d732ae43407502bcef"
+  },
+  {
+    "url": "https://github.com/biomejs/biome",
+    "sha": "4f46ea94806ffd3d16faee9398b199f6876deac6"
+  },
+  {
+    "url": "https://github.com/denoland/deno",
+    "sha": "e619bfc68843e4f0b4333622a979e2e9d47ae4b8"
+  },
+  {
+    "url": "https://github.com/zed-industries/zed",
+    "sha": "71f1c50f1c1986e252728e8a2151b97be1a2dd68"
+  },
+  {
+    "url": "https://github.com/microsoft/vscode",
+    "sha": "37734e9eed4326877e6aeaaf1d47f3805fa9a5ac"
+  },
+  {
+    "url": "https://github.com/facebook/react",
+    "sha": "e1dc39a000fdca480a56ed38ea9fbb25c1729037"
+  },
+  {
+    "url": "https://github.com/supabase/supabase",
+    "sha": "0d01ca8f38753fdb1f75ac10bf428669740be6c6"
+  },
+  {
+    "url": "https://github.com/temporalio/temporal",
+    "sha": "721a37b4105aad42b360d789cb44ac9289a1666f"
+  },
+  {
+    "url": "https://github.com/grafana/grafana",
+    "sha": "353ffd215e4fd88c0e870e4eacd5592e827f6954"
+  },
+  {
+    "url": "https://github.com/withastro/astro",
+    "sha": "69bc31a931bbba03b0d45e2640a7801c01cab0b2"
+  },
+  {
+    "url": "https://github.com/tldraw/tldraw",
+    "sha": "4ef85f2787670b6eaaf5e4f94786dac1bac9bd93"
+  }
+]

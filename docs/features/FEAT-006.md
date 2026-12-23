@@ -42,6 +42,18 @@ Cover the other things an agent doc points at: flags, config keys, symbols, agen
 - packages/engine/src/check/default-branch.ts (planned)
 - packages/engine/src/symbols.ts (planned)
 - tests/acceptance/feat-006.test.ts (planned)
+- packages/engine/src/index.ts
+- packages/engine/src/index.test.ts
+- packages/engine/src/extract.ts
+- packages/engine/src/extract.test.ts
+- packages/engine/src/discover.ts
+- packages/engine/src/strength.ts
+- packages/engine/src/finding.ts
+- packages/engine/src/repo-source.ts
+- apps/cli/src/check.ts
+- apps/cli/src/config.ts
+- apps/cli/src/disk-source.ts
+- apps/cli/src/print.ts
 
 ## Open questions
 - none
